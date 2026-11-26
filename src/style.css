@@ -1,1 +1,76 @@
 /* feuille de style pour l'application */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #f4f4f7;
+    color: #24242b;
+    font-family: system-ui, sans-serif;
+}
+
+.App {
+    width: min(100% - 2rem, 720px);
+    margin: 0 auto;
+    padding: 2rem 0;
+}
+
+.form-soiree {
+    display: grid;
+    gap: 1rem;
+    max-width: 480px;
+    padding: 1.25rem;
+    border: 1px solid #dedee5;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.form-soiree label {
+    display: grid;
+    gap: 0.4rem;
+    font-weight: 600;
+}
+
+.form-soiree input,
+.form-soiree textarea {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #b9b9c5;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.form-soiree button {
+    width: fit-content;
+    padding: 0.7rem 1rem;
+    border: 0;
+    border-radius: 6px;
+    background: #4838a8;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.form-soiree button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.message-erreur {
+    color: #a32020;
+}
+
+.liste-soirees {
+    padding-left: 1.25rem;
+}
+
+.liste-soirees li {
+    margin-bottom: 0.75rem;
+}
+
+.liste-soirees h3,
+.liste-soirees p {
+    margin: 0.25rem 0;
+}

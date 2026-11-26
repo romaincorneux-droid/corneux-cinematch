@@ -28,8 +28,11 @@ app.get('/api/soirees', async (_req, res) => {
 
 //Créer une soirée
 app.post('/api/soirees', async (req, res) => {
-    const tx = await db.transaction('write');
+    let tx: Awaited<ReturnType<typeof db.transaction>> | undefined;
+    let transactionCommitted = false;
+
     try {
+        tx = await db.transaction('write');
         const { lastInsertRowid } = await tx.execute({
             sql: 'INSERT INTO soirees (nom, date) VALUES (?, ?);',
             args: [req.body.nom, req.body.date]
@@ -40,16 +43,55 @@ app.post('/api/soirees', async (req, res) => {
                 args: [prenom, lastInsertRowid]
             });
 
+        if (lastInsertRowid === undefined) {
+            throw new Error('La base de données n’a pas renvoyé l’identifiant de la soirée.');
+        }
+
         await tx.commit();
-        res.status(201).json({ id: lastInsertRowid });
+        transactionCommitted = true;
+        res.status(201).json({ id: lastInsertRowid.toString() });
     } catch (error) {
-        await tx.rollback();
+        console.error('Erreur lors de la création de la soirée :', error);
+        if (tx && !transactionCommitted) {
+            try {
+                await tx.rollback();
+            } catch (rollbackError) {
+                console.error('Erreur lors de l’annulation de la transaction :', rollbackError);
+            }
+        }
         res.status(500).json({ error: 'Erreur lors de la création de la soirée.' });
     }
 
 });
 
-// Chercher un film sur TMDB
+// Chercher un film sur TMDB, à travers votre serveur : le jeton reste sur le serveur. La page dit quand aucun
+// film n'est trouvé, et affiche les erreurs.
+app.get('/api/films', async (req, res) => {
+    if (!jetonTmdb) {
+        res.status(500).json({ error: 'Jeton TMDB manquant sur le serveur.' });
+        return;
+    }
+    const query = req.query.q as string;
+    if (!query) {
+        res.status(400).json({ error: 'Paramètre de recherche manquant.' });
+        return;
+    }
+
+    try {
+        const response = await fetch(`https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(query)}`, {
+            headers: {
+                'Authorization': `Bearer ${process.env.TMDB_TOKEN}`,
+                'Content-Type': 'application/json;charset=utf-8'
+            }
+        });
+        const data = await response.json();
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ error: 'Erreur lors de la recherche de films.' });
+    }
+});
+
+
 
 export default app;
 
