@@ -20,6 +20,18 @@ await db.executeMultiple(`
         soiree_id INTEGER NOT NULL,
         FOREIGN KEY (soiree_id) REFERENCES soirees(id) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS propositions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        soiree_id INTEGER NOT NULL,
+        membre_id INTEGER NOT NULL,
+        tmdb_id INTEGER NOT NULL,
+        titre TEXT NOT NULL,
+        resume TEXT NOT NULL,
+        date_sortie TEXT NOT NULL,
+        FOREIGN KEY (soiree_id) REFERENCES soirees(id) ON DELETE CASCADE,
+        FOREIGN KEY (membre_id) REFERENCES membres(id) ON DELETE CASCADE,
+        UNIQUE (soiree_id, tmdb_id)
+    );
 `);
 
 

@@ -14,3 +14,6 @@ Chaque personne peut proposer des films qui seront ensuite classés en fonction 
 # Site public (Vercel)
 
 https://corneux-cinematch.vercel.app/
+
+# Pour départager une égalité lors du vote
+
