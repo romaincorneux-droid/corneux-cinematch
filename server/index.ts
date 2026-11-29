@@ -63,6 +63,7 @@ app.get('/api/soirees', async (_req, res) => {
     })));
 });
 
+// Récupérer une soirée par son identifiant, avec ses membres et propositions
 app.get('/api/soirees/:id', async (req, res) => {
     const soireeId = Number(req.params.id);
     if (!Number.isSafeInteger(soireeId) || soireeId < 1) {
@@ -122,6 +123,7 @@ app.get('/api/soirees/:id', async (req, res) => {
     }
 });
 
+// Ajouter une proposition de film à une soirée
 app.post('/api/soirees/:id/propositions', async (req, res) => {
     const soireeId = Number(req.params.id);
     if (!Number.isSafeInteger(soireeId) || soireeId < 1) {
@@ -289,9 +291,9 @@ app.get('/api/films', async (req, res) => {
 });
 
 
-
+// Exporter l'application Express pour Vercel
 export default app;
-
+// Démarrer le serveur localement si on n'est pas sur Vercel
 if (!process.env.VERCEL) {
   app.listen(3000, () => console.log('http://localhost:3000'));
 }
