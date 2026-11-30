@@ -392,14 +392,16 @@ p {
 
 .bouton-retour {
     margin-bottom: 1.25rem;
-    border-color: rgba(255, 255, 255, 0.35);
-    color: #fffaf3;
-    background: rgba(255, 255, 255, 0.1);
+    border-color: #ded9eb;
+    color: var(--violet);
+    background: #f3f0fa;
     box-shadow: none;
 }
 
 .bouton-retour:not(:disabled):hover {
-    background: rgba(255, 255, 255, 0.18);
+    border-color: #c9c0e0;
+    color: #33275f;
+    background: #eae6f5;
     box-shadow: none;
 }
 

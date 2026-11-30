@@ -1,4 +1,4 @@
-// Express 
+// Configuration Express : le jeton TMDB reste dans l’environnement serveur.
 import express from 'express';
 import { db, typeBase } from './base.ts';
 
@@ -7,10 +7,12 @@ const jetonTmdb = tmdbToken ? 'présent' : 'absent';
 const app = express();
 app.use(express.json());
 
+// Vérifie qu’une valeur JSON est un objet avant de lire ses propriétés.
 function estObjet(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
 }
 
+// Une soirée est terminée lorsque chaque membre a voté pour chaque film.
 async function sontTousLesVotesEnregistres(soireeId: number): Promise<boolean> {
     const resultat = await db.execute({
         sql: `SELECT
@@ -29,9 +31,11 @@ async function sontTousLesVotesEnregistres(soireeId: number): Promise<boolean> {
     const nombreMembres = Number(row.nombre_membres);
     const nombreFilms = Number(row.nombre_films);
     const nombreVotes = Number(row.nombre_votes);
+    // La contrainte unique membre/film garantit qu’un vote ne peut compter qu’une fois.
     return nombreMembres > 0 && nombreFilms > 0 && nombreVotes === nombreMembres * nombreFilms;
 }
 
+// Format réduit des détails d’un film, adapté aux propositions sauvegardées.
 type DetailsFilm = {
     id: number;
     titre: string;
@@ -40,6 +44,7 @@ type DetailsFilm = {
     posterPath: string;
 };
 
+// Demande les détails du film à TMDB uniquement depuis le serveur.
 async function recupererDetailsFilm(tmdbId: number): Promise<DetailsFilm> {
     if (!tmdbToken) {
         throw new Error('Jeton TMDB manquant sur le serveur.');
@@ -66,7 +71,7 @@ async function recupererDetailsFilm(tmdbId: number): Promise<DetailsFilm> {
     };
 }
 
-// Vérification serveur et token TMDB
+// Indique si l’API et ses dépendances principales sont configurées.
 app.get('/api/sante', (_req, res) => {
   res.status(200).json({
     serveur: 'ok',
@@ -75,7 +80,7 @@ app.get('/api/sante', (_req, res) => {
   });
 });
 
-// Récupérer toutes les soirées
+// Renvoie la liste des soirées pour l’accueil.
 app.get('/api/soirees', async (_req, res) => {
     const resultat = await db.execute(
         'SELECT id, nom, date FROM soirees ORDER BY date DESC;');
@@ -86,7 +91,7 @@ app.get('/api/soirees', async (_req, res) => {
     })));
 });
 
-// Récupérer une soirée par son identifiant, avec ses membres et propositions
+// Charge une soirée et calcule les scores, la phase du parcours et les questions.
 app.get('/api/soirees/:id', async (req, res) => {
     const soireeId = Number(req.params.id);
     if (!Number.isSafeInteger(soireeId) || soireeId < 1) {
@@ -105,6 +110,7 @@ app.get('/api/soirees/:id', async (req, res) => {
             return;
         }
 
+        // Ces lectures indépendantes sont lancées ensemble pour réduire le temps de réponse.
         const [resultatMembres, resultatPropositions, resultatVotes] = await Promise.all([
             db.execute({
                 sql: 'SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id;',
@@ -127,6 +133,7 @@ app.get('/api/soirees/:id', async (req, res) => {
             }),
         ]);
 
+        // Regroupe d’abord les votes par film pour produire les compteurs et le score.
         const votesParProposition = new Map<number, { membreId: number; choix: string }[]>();
         for (const row of resultatVotes.rows) {
             const propositionId = Number(row.proposition_id);
@@ -159,14 +166,17 @@ app.get('/api/soirees/:id', async (req, res) => {
                 dejaVu,
                 score: oui - non,
             };
+        // En cas d’égalité, l’identifiant le plus petit correspond au film proposé en premier.
         }).sort((a, b) => b.score - a.score || a.id - b.id);
         const membresAyantChoisi = new Set(propositions.map((proposition) => proposition.membreId));
+        // Le vote s’ouvre seulement lorsque chaque membre a une proposition.
         const phase = membres.length > 0 && membres.every((membre) => membresAyantChoisi.has(membre.id))
             ? 'vote'
             : 'selection';
         const nombreVotes = propositions.reduce((total, proposition) => total + proposition.votes.length, 0);
         const nombreVotesAttendus = membres.length * propositions.length;
         const votesTermines = phase === 'vote' && nombreVotes === nombreVotesAttendus;
+        // Les questions ne sont ni chargées ni renvoyées avant la fin complète des votes.
         const resultatQuestions = votesTermines
             ? await db.execute({
                 sql: `SELECT q.id, q.auteur_id, auteur.prenom AS auteur_prenom,
@@ -207,7 +217,7 @@ app.get('/api/soirees/:id', async (req, res) => {
     }
 });
 
-// Ajouter une proposition de film à une soirée
+// Ajoute une question libre d’un membre à un autre après la fin des votes.
 app.post('/api/soirees/:id/questions', async (req, res) => {
     const soireeId = Number(req.params.id);
     if (!Number.isSafeInteger(soireeId) || soireeId < 1) {
@@ -215,6 +225,7 @@ app.post('/api/soirees/:id/questions', async (req, res) => {
         return;
     }
 
+    // Le corps de la requête est arbitraire jusqu’à validation de ses champs.
     const body: unknown = req.body;
     if (!estObjet(body)
         || typeof body.auteurId !== 'number'
@@ -238,6 +249,7 @@ app.post('/api/soirees/:id/questions', async (req, res) => {
     }
 
     try {
+        // Cette vérification côté serveur empêche de contourner l’étape finale de vote.
         if (!await sontTousLesVotesEnregistres(soireeId)) {
             res.status(409).json({ error: 'Les questions seront ouvertes après la fin des votes.' });
             return;
@@ -252,6 +264,7 @@ app.post('/api/soirees/:id/questions', async (req, res) => {
             return;
         }
 
+        // La contrainte unique limite à une question chaque duo auteur/destinataire orienté.
         const resultat = await db.execute({
             sql: `INSERT INTO questions (soiree_id, auteur_id, destinataire_id, question)
                   VALUES (?, ?, ?, ?)
@@ -273,6 +286,7 @@ app.post('/api/soirees/:id/questions', async (req, res) => {
     }
 });
 
+// Enregistre ou remplace la réponse; seul le destinataire de la question y a accès.
 app.put('/api/soirees/:id/questions/:questionId/reponse', async (req, res) => {
     const soireeId = Number(req.params.id);
     const questionId = Number(req.params.questionId);
@@ -295,6 +309,7 @@ app.put('/api/soirees/:id/questions/:questionId/reponse', async (req, res) => {
     }
 
     try {
+        // Les réponses sont également verrouillées jusqu’à la fin des votes.
         if (!await sontTousLesVotesEnregistres(soireeId)) {
             res.status(409).json({ error: 'Les réponses seront ouvertes après la fin des votes.' });
             return;
@@ -325,6 +340,7 @@ app.put('/api/soirees/:id/questions/:questionId/reponse', async (req, res) => {
     }
 });
 
+// Ajoute le film choisi par un membre, après vérification auprès de TMDB.
 app.post('/api/soirees/:id/propositions', async (req, res) => {
     const soireeId = Number(req.params.id);
     if (!Number.isSafeInteger(soireeId) || soireeId < 1) {
@@ -381,6 +397,7 @@ app.post('/api/soirees/:id/propositions', async (req, res) => {
     let tx: Awaited<ReturnType<typeof db.transaction>> | undefined;
     let transactionCommitted = false;
     try {
+        // La transaction refait le contrôle pour éviter deux choix simultanés du même membre.
         tx = await db.transaction('write');
         const resultatPropositionExistante = await tx.execute({
             sql: 'SELECT id FROM propositions WHERE soiree_id = ? AND membre_id = ?;',
@@ -433,6 +450,7 @@ app.post('/api/soirees/:id/propositions', async (req, res) => {
     }
 });
 
+// Retire le choix de son auteur, uniquement tant que les votes ne sont pas ouverts.
 app.delete('/api/soirees/:id/propositions/:propositionId', async (req, res) => {
     const soireeId = Number(req.params.id);
     const propositionId = Number(req.params.propositionId);
@@ -452,6 +470,7 @@ app.delete('/api/soirees/:id/propositions/:propositionId', async (req, res) => {
     let tx: Awaited<ReturnType<typeof db.transaction>> | undefined;
     let transactionCommitted = false;
     try {
+        // Lecture et suppression partagent une transaction pour éviter une ouverture concurrente du vote.
         tx = await db.transaction('write');
         const resultatProposition = await tx.execute({
             sql: 'SELECT id, membre_id FROM propositions WHERE id = ? AND soiree_id = ?;',
@@ -506,6 +525,7 @@ app.delete('/api/soirees/:id/propositions/:propositionId', async (req, res) => {
     }
 });
 
+// Enregistre le vote d’un membre ou remplace son vote précédent pour ce film.
 app.post('/api/soirees/:id/votes', async (req, res) => {
     const soireeId = Number(req.params.id);
     if (!Number.isSafeInteger(soireeId) || soireeId < 1) {
@@ -549,6 +569,7 @@ app.post('/api/soirees/:id/votes', async (req, res) => {
             return;
         }
 
+        // Le serveur refuse le vote tant qu’un participant n’a pas encore choisi son film.
         const resultatMembres = await db.execute({
             sql: 'SELECT id FROM membres WHERE soiree_id = ?;',
             args: [soireeId],
@@ -564,6 +585,7 @@ app.post('/api/soirees/:id/votes', async (req, res) => {
             return;
         }
 
+        // La clé unique membre/film permet de remplacer le vote sans en créer un second.
         await db.execute({
             sql: `INSERT INTO votes (proposition_id, membre_id, choix)
                   VALUES (?, ?, ?)
@@ -578,7 +600,7 @@ app.post('/api/soirees/:id/votes', async (req, res) => {
     }
 });
 
-//Créer une soirée
+// Crée la soirée et tous ses membres dans la même transaction.
 app.post('/api/soirees', async (req, res) => {
     let tx: Awaited<ReturnType<typeof db.transaction>> | undefined;
     let transactionCommitted = false;
@@ -616,13 +638,13 @@ app.post('/api/soirees', async (req, res) => {
 
 });
 
-// Chercher un film sur TMDB, à travers votre serveur : le jeton reste sur le serveur. La page dit quand aucun
-// film n'est trouvé, et affiche les erreurs.
+// Recherche des films sur TMDB. Le jeton est utilisé côté serveur et n’est jamais renvoyé au client.
 app.get('/api/films', async (req, res) => {
     if (!tmdbToken) {
         res.status(500).json({ error: 'Jeton TMDB manquant sur le serveur.' });
         return;
     }
+    // Refuse les paramètres absents, non textuels ou excessivement longs.
     const query = req.query.q;
     if (typeof query !== 'string' || !query.trim() || query.trim().length > 200) {
         res.status(400).json({ error: 'La recherche doit contenir entre 1 et 200 caractères.' });
@@ -630,6 +652,7 @@ app.get('/api/films', async (req, res) => {
     }
 
     try {
+        // URLSearchParams encode le titre sans le concaténer directement dans l’URL.
         const params = new URLSearchParams({ query: query.trim() });
         const response = await fetch(`https://api.themoviedb.org/3/search/movie?${params}`, {
             headers: {
@@ -649,6 +672,7 @@ app.get('/api/films', async (req, res) => {
             return;
         }
 
+        // Ne renvoie que les champs utilisés par l’interface, avec des valeurs sûres.
         const results: {
             id: number;
             title: string;
@@ -676,9 +700,8 @@ app.get('/api/films', async (req, res) => {
 });
 
 
-// Exporter l'application Express pour Vercel
+// Vercel importe l’application; en local, le serveur écoute sur le port 3000.
 export default app;
-// Démarrer le serveur localement si on n'est pas sur Vercel
 if (!process.env.VERCEL) {
   app.listen(3000, () => console.log('http://localhost:3000'));
 }
