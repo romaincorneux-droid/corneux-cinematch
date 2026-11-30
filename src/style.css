@@ -127,7 +127,200 @@ body {
     overflow-wrap: anywhere;
 }
 
+.film-fiche {
+    display: grid;
+    grid-template-columns: minmax(100px, 150px) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.affiche-film,
+.affiche-indisponible {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #e7e6ed;
+}
+
+.affiche-indisponible {
+    display: grid;
+    place-items: center;
+    padding: 0.5rem;
+    color: #555460;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.film-contenu {
+    min-width: 0;
+}
+
 .liste-films h3,
 .liste-films p {
     margin: 0.25rem 0;
+}
+
+.choix-membre {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 480px;
+    font-weight: 600;
+}
+
+.choix-membre select {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #b9b9c5;
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+}
+
+.liste-classement {
+    display: grid;
+    gap: 0.75rem;
+    padding-left: 2rem;
+}
+
+.carte-classement {
+    padding: 1rem;
+    border: 1px solid #dedee5;
+    border-radius: 12px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+
+.carte-classement h4,
+.carte-classement p {
+    margin: 0.25rem 0;
+}
+
+.boutons-vote {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.boutons-vote button {
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #4838a8;
+    border-radius: 6px;
+    background: #fff;
+    color: #382b88;
+    font: inherit;
+    cursor: pointer;
+}
+
+.boutons-vote button.vote-actif {
+    background: #4838a8;
+    color: #fff;
+}
+
+.boutons-vote button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.bouton-retrait {
+    margin-top: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid #a32020;
+    border-radius: 6px;
+    background: #fff;
+    color: #a32020;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bouton-retrait:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.message-succes {
+    color: #176b36;
+}
+
+.film-du-soir {
+    padding: 1rem;
+    border-radius: 10px;
+    background: #ece9fb;
+}
+
+.regle-egalite {
+    font-size: 0.9rem;
+}
+
+.liste-questions {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.liste-questions > li {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid #dedee5;
+    border-radius: 12px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+
+.liste-questions h5,
+.liste-questions p {
+    margin: 0.25rem 0 0.75rem;
+}
+
+.form-question {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 520px;
+    margin-top: 0.75rem;
+}
+
+.form-question label {
+    display: grid;
+    gap: 0.4rem;
+    font-weight: 600;
+}
+
+.form-question textarea {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #b9b9c5;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.form-question button {
+    width: fit-content;
+    padding: 0.65rem 0.9rem;
+    border: 0;
+    border-radius: 6px;
+    background: #4838a8;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.form-question button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+@media (max-width: 480px) {
+    .film-fiche {
+        grid-template-columns: 90px minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    .boutons-vote {
+        align-items: stretch;
+        flex-direction: column;
+    }
 }
